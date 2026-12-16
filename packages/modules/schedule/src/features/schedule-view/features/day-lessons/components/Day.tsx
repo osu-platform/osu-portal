@@ -1,9 +1,4 @@
 import { useScheduleView } from "../../../model/useScheduleView"
-import {
-  useSubgroupFilter,
-  extractSubjectsWithSubgroups,
-} from "../../exams/hooks/useSubgroupFilter"
-import { SubgroupFilterModal } from "../../exams/ui/SubgroupFilterModal"
 import { getSdk } from "@portal/module-sdk"
 import { useEffect, useMemo, useState } from "react"
 import { ViewSharedDataStore } from "../../../hooks/useViewTitle/types"
@@ -72,15 +67,7 @@ const Day = ({
 
   const { type, id } = useParams()
 
-  const { data, isError } = useScheduleView()
-  const { hidden, toggle } = useSubgroupFilter(
-    type === "group" ? (id ?? "") : ""
-  )
-  const [filters, setFilters] = useState(false)
-  const subjects = useMemo(
-    () => (type === "group" ? extractSubjectsWithSubgroups(data) : []),
-    [data, type]
-  )
+  const { isError } = useScheduleView()
   const title = useGetTitle(
     type as "group" | "teacher" | "audience",
     id as string
@@ -146,30 +133,6 @@ const Day = ({
         )}
       </div>
 
-      {subjects.length > 0 && (
-        <div style={{ padding: "0 16px 8px" }}>
-          <button
-            type="button"
-            onClick={() => setFilters(true)}
-            style={{
-              border: 0,
-              background: "transparent",
-              color: "var(--p-color-text-accent)",
-              padding: "10px 0",
-              fontSize: 15,
-            }}
-          >
-            Мои подгруппы{hidden.size ? " · скрыто " + hidden.size : ""}
-          </button>
-          <SubgroupFilterModal
-            open={filters}
-            onOpenChange={setFilters}
-            subjects={subjects}
-            hidden={hidden}
-            onToggle={toggle}
-          />
-        </div>
-      )}
       {isError ? (
         <p style={{ padding: 20 }}>
           Не удалось загрузить расписание. Откройте приложение заново.

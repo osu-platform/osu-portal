@@ -2,7 +2,6 @@ import { Placeholder, Text } from "@portal/shared-ui"
 import { Channel, Lab, notFoundAnimation, User } from "@portal/shared-assets"
 import styles from "./ScheduleList.module.css"
 import { DotLottieReact } from "@lottiefiles/dotlottie-react"
-import { useEffect, useRef } from "react"
 import LessonSection from "./LessonSection"
 import { LessonEntity } from "../../model/schemas"
 import { parseTimeRange } from "./utils/lessonFormatters"
@@ -52,26 +51,7 @@ const renderMeta = (
   )
 }
 
-const AnimatedPlaceholder = ({ animation }: { animation: any }) => {
-  const instanceRef = useRef<any>(null)
-  useEffect(() => {
-    const interval = setInterval(() => {
-      instanceRef.current?.seek?.(0)
-      instanceRef.current?.play?.()
-    }, 3500)
-    return () => clearInterval(interval)
-  }, [])
-  return (
-    <DotLottieReact
-      data={animation}
-      autoplay
-      loop={false}
-      dotLottieRefCallback={(instance) => {
-        instanceRef.current = instance
-      }}
-    />
-  )
-}
+const emptyDayUrl = import.meta.env.VITE_EMPTY_DAY_ANIMATION
 
 export const ScheduleList = ({
   items,
@@ -93,7 +73,14 @@ export const ScheduleList = ({
             header="Нет занятий на этот день"
             description="Может быть, это выходной?"
           >
-            <AnimatedPlaceholder animation={notFoundAnimation} />
+            <DotLottieReact
+              {...(emptyDayUrl
+                ? { src: emptyDayUrl }
+                : { data: notFoundAnimation })}
+              style={{ width: 144, height: 144 }}
+              autoplay
+              loop
+            />
           </Placeholder>
         </div>
       )}

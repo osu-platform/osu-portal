@@ -1,3 +1,9 @@
+import { useScheduleView } from "../features/schedule-view/model/useScheduleView"
+import {
+  useSubgroupFilter,
+  extractSubjectsWithSubgroups,
+} from "../features/schedule-view/features/exams/hooks/useSubgroupFilter"
+import { SubgroupFilterModal } from "../features/schedule-view/features/exams/ui/SubgroupFilterModal"
 import { useSchedulePreferences } from "../features/schedule-view/hooks/useSchedulePreferences"
 import { Badge, ButtonCell, Popper } from "@portal/shared-ui"
 import { useRef, useState } from "react"
@@ -11,6 +17,7 @@ import {
   QR,
   Quit,
   Ring,
+  Users,
 } from "@portal/shared-assets"
 import { AboutModal } from "./AboutModal"
 import {
@@ -61,6 +68,10 @@ export const ScheduleMenu = ({
     defaultSchedule &&
     defaultSchedule.type === scheduleStatus?.type &&
     defaultSchedule.id === scheduleStatus?.id
+  const { data } = useScheduleView()
+  const groupId = scheduleStatus?.type === "group" ? scheduleStatus.id : ""
+  const { hidden, toggle } = useSubgroupFilter(groupId)
+  const [filters, setFilters] = useState(false)
   const targetRef = menuRef
   const { ref: watchRef, pass: passWatch } = useOnboardingStep("watchSchedule")
   const [openExportModal, setOpenExportModal] = useState<boolean>(false)
@@ -123,6 +134,19 @@ export const ScheduleMenu = ({
               Подписки
             </ButtonCell>
           )}
+          {groupId &&
+            mode === "day" &&
+            data.some((item) => Number(item.group.subgroupCount) > 1) && (
+              <ButtonCell
+                before={<Users />}
+                onClick={() => {
+                  onOpenChange(false)
+                  setFilters(true)
+                }}
+              >
+                Мои подгруппы
+              </ButtonCell>
+            )}
           {scheduleStatus && (
             <ButtonCell
               before={<Calendar />}
@@ -181,6 +205,15 @@ export const ScheduleMenu = ({
             </>
           )}
         </Popper>
+      )}
+      {filters && (
+        <SubgroupFilterModal
+          open={filters}
+          onOpenChange={setFilters}
+          subjects={extractSubjectsWithSubgroups(data)}
+          hidden={hidden}
+          onToggle={toggle}
+        />
       )}
       <AddToCalendarModal
         open={openExportModal}
