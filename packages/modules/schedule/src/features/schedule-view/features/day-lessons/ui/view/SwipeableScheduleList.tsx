@@ -1,5 +1,5 @@
 import { motion, useAnimation } from "framer-motion"
-import { useEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import styles from "./SwipeableScheduleList.module.css"
 import dayjs from "dayjs"
 import { Schedule } from "./Schedule"
@@ -27,18 +27,9 @@ export const SwipeableScheduleList = ({
   const containerRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
   const lessons = useLessons()
-  const swipedRef = useRef(false)
 
-  useEffect(() => {
-    if (swipedRef.current) {
-      swipedRef.current = false
-      controls.start({ x: "-100%", transition: { duration: 0 } })
-    } else {
-      controls.start({
-        x: "-100%",
-        transition: { duration: 0.3, ease: "easeOut" },
-      })
-    }
+  useLayoutEffect(() => {
+    controls.set({ x: "-100%" })
   }, [controls, index])
 
   const handleDragEnd = async (
@@ -51,14 +42,12 @@ export const SwipeableScheduleList = ({
     const velocity = info.velocity.x
     const offset = info.offset.x
     if (offset < -threshold || velocity < -300) {
-      swipedRef.current = true
       await controls.start({ x: "-200%", transition: { duration: 0.2 } })
       onIndexChange(add(index))
       return
     }
 
     if (offset > threshold || velocity > 300) {
-      swipedRef.current = true
       await controls.start({ x: "0%", transition: { duration: 0.2 } })
       onIndexChange(substruct(index))
       return
@@ -89,6 +78,7 @@ export const SwipeableScheduleList = ({
     >
       <motion.div
         className={styles.track}
+        initial={{ x: "-100%" }}
         drag="x"
         dragMomentum={false}
         onDragStart={() => setDragging(true)}
