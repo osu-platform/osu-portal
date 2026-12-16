@@ -92,7 +92,7 @@ export const RuntimeSdkProvider: React.FC<RuntimeSdkProviderProps> = ({
     () =>
       scheduleSession
         ? {
-            platform: "max" as const,
+            platform: runtime.host === "telegram" ? ("telegram" as const) : ("max" as const),
             platformUserId: scheduleSession.user_id,
             firstName: null,
             lastName: null,

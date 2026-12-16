@@ -53,7 +53,10 @@ export const detectEnvironment = (): {
 
   // Проверка Telegram через TelegramWebviewProxy
   // Это самый надежный способ определить Telegram webview
-  if ("TelegramWebviewProxy" in window) {
+  if (
+    "TelegramWebviewProxy" in window ||
+    new URLSearchParams(window.location.hash.slice(1)).has("tgWebAppData")
+  ) {
     return { host: "telegram", runtime: "webview" }
   }
 

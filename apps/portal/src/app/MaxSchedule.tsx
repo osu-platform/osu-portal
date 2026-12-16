@@ -16,15 +16,19 @@ import { setWasmUrl } from "@lottiefiles/dotlottie-react"
 
 type Session = { token: string; user_id: string; expires_in: number }
 async function launch(): Promise<Session> {
+  const params = new URLSearchParams(location.hash.slice(1))
+  const telegram = params.get("tgWebAppData") || (window as any).Telegram?.WebApp?.initData
+  const platform = telegram ? "telegram" : "max"
   const app = (window as any).WebApp
   const init =
+    telegram ||
     app?.initData ||
     app?.initDataManager?.initData ||
     new URLSearchParams(location.hash.slice(1)).get("WebAppData")
   if (!init) throw new Error("Open in MAX")
   const hash = new URLSearchParams(init).get("hash")
   if (!hash) throw new Error("Missing signature")
-  const key = "max-schedule-session"
+  const key = `${platform}-schedule-session`
   try {
     const saved = JSON.parse(sessionStorage.getItem(key) || "null")
     if (saved?.hash === hash && saved.until > Date.now()) {
@@ -37,7 +41,7 @@ async function launch(): Promise<Session> {
   const response = await fetch("/api/v1/launch", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ init_data: init }),
+    body: JSON.stringify({ platform, init_data: init }),
     cache: "no-store",
     redirect: "error",
   })
@@ -74,8 +78,8 @@ export async function start(root: Root) {
       >
         <h1 style={{ fontSize: 24 }}>Расписание ОГУ</h1>
         <p style={{ lineHeight: 1.55 }}>
-          Откройте расписание из чата с ботом в MAX. Если приложение уже открыто
-          в MAX, закройте его и запустите снова.
+          Откройте расписание из бота в MAX или Telegram. Если приложение уже открыто,
+          закройте его и запустите снова.
         </p>
       </main>
     )
