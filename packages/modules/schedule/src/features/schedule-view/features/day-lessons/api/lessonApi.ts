@@ -18,7 +18,6 @@ function sortByDate(entries: LessonFetchEntry): LessonFetchEntry {
     .flatMap((d) => byDate[d])
 }
 
-
 export class LessonApiClient {
   constructor(private readonly http: ApiClient) {}
 
@@ -30,6 +29,10 @@ export class LessonApiClient {
     queryParams: Record<string, string>,
     signal?: AbortSignal
   ): Promise<any> {
+    if (getSdk().config.schedulePagesUrl === "/api/v1/pages") {
+      const { data } = await this.http.get("", { params: queryParams, signal })
+      return data
+    }
     // Делаем запрос, требуя сырые байты (arraybuffer) для ручного декодирования
     const res = await this.http.get<ArrayBuffer>("", {
       params: { bot: "1", ...queryParams },
@@ -112,7 +115,6 @@ export class LessonApiClient {
   ): Promise<LessonFetchEntry | null> {
     const data = await this._fetchOsuData(
       {
-        who: "1",
         what: "3",
         filial: "1",
         group,

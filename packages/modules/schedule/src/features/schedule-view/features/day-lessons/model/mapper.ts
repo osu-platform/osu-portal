@@ -62,6 +62,7 @@ export class FacultyMapper {
 
 export class LessonMapper {
   static fromEntry(entry: LessonFetchItemEntry): LessonEntity {
+    const raw = entry as LessonFetchItemEntry & Record<string, string>
     return {
       group: {
         code: entry.KODGROUP,
@@ -76,9 +77,10 @@ export class LessonMapper {
         subgroupName: entry.NAME_DESCR_PODGRS,
       },
       subject: {
-        code: entry.KODSUBJ,
+        code: entry.KODSUBJ || raw.ID_SUBJ,
         name: entry.NAMESUBJ,
-        shortName: entry.SHORT_NAME_SUB,
+        shortName:
+          entry.SHORT_NAME_SUB || raw.SHORT_NAME_SUBJ || entry.NAMESUBJ,
       },
       teacher: {
         id: entry.MAN_ID,
@@ -87,12 +89,12 @@ export class LessonMapper {
       },
       room: {
         id: entry.ROOM_ID,
-        name: entry.AUD_ALL_LPAD,
+        name: entry.AUD_ALL_LPAD || raw.AUD_ALL,
       },
       type: {
         id: entry.TYPEZAN_ID,
         name: entry.TYPEZAN_NAME,
-        shortName: entry.TYPEZAN_SHORT_NAME,
+        shortName: entry.TYPEZAN_SHORT_NAME || raw.TZ_SHORT_NAME,
       },
       session: {
         typeId: entry.ID_TYPESESS,

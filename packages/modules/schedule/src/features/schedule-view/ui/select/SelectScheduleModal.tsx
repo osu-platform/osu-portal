@@ -109,6 +109,10 @@ export const SelectScheduleModal = ({
         defaultSchedule.type === active && defaultSchedule.id === currentId
       )
     } else if (!defaultSchedule) {
+      if (import.meta.env.VITE_MAX_SCHEDULE === "1") {
+        setIsDefault(false)
+        return
+      }
       // Fall back to localStorage for the check
       const raw = localStorage.getItem("default-schedule")
       if (raw && currentId) {
@@ -126,53 +130,55 @@ export const SelectScheduleModal = ({
 
   return (
     <Modal open={open} onOpenChange={onOpenChange} header={<Modal.Header />}>
-    <div className={styles.wrapper}>
-      {view === "session" && (
-        <Headline weight="2" className={styles.sessionTitle}>Выберите группу</Headline>
-      )}
-      {favorites.length > 0 && (
-        <div className={styles.favorites}>
-          <Headline weight="2">Избранные</Headline>
-          <div className={styles.favoritesList}>
-            {favorites.map((item) => (
-              <Chip
-                key={`${item.type}-${item.id}`}
-                onClick={() => onFavoriteClick?.(item)}
-              >
-                {item.title}
-              </Chip>
-            ))}
+      <div className={styles.wrapper}>
+        {view === "session" && (
+          <Headline weight="2" className={styles.sessionTitle}>
+            Выберите группу
+          </Headline>
+        )}
+        {favorites.length > 0 && (
+          <div className={styles.favorites}>
+            <Headline weight="2">Избранные</Headline>
+            <div className={styles.favoritesList}>
+              {favorites.map((item) => (
+                <Chip
+                  key={`${item.type}-${item.id}`}
+                  onClick={() => onFavoriteClick?.(item)}
+                >
+                  {item.title}
+                </Chip>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {view !== "session" && (
-        <>
-          <TabsList>
-            <TabsList.Item
-              selected={active === "group"}
-              onClick={() => onActiveChange("group")}
-            >
-              Группа
-            </TabsList.Item>
-            <TabsList.Item
-              selected={active === "teacher"}
-              onClick={() => onActiveChange("teacher")}
-            >
-              Преподаватель
-            </TabsList.Item>
-            <TabsList.Item
-              selected={active === "audience"}
-              onClick={() => onActiveChange("audience")}
-            >
-              Аудитория
-            </TabsList.Item>
-          </TabsList>
-          <div className={styles.divider}></div>
-        </>
-      )}
+        {view !== "session" && (
+          <>
+            <TabsList>
+              <TabsList.Item
+                selected={active === "group"}
+                onClick={() => onActiveChange("group")}
+              >
+                Группа
+              </TabsList.Item>
+              <TabsList.Item
+                selected={active === "teacher"}
+                onClick={() => onActiveChange("teacher")}
+              >
+                Преподаватель
+              </TabsList.Item>
+              <TabsList.Item
+                selected={active === "audience"}
+                onClick={() => onActiveChange("audience")}
+              >
+                Аудитория
+              </TabsList.Item>
+            </TabsList>
+            <div className={styles.divider}></div>
+          </>
+        )}
 
-      <div className={styles.form}>
+        <div className={styles.form}>
           {active === "group" && (
             <>
               <Select
@@ -329,10 +335,12 @@ export const SelectScheduleModal = ({
                   (active === "group"
                     ? getSelectedOption(options?.groups, group.group)?.label
                     : active === "teacher"
-                      ? getSelectedOption(options?.teachers, teacher.teacher)?.label
-                      : getSelectedOption(options?.audiences, audience.audience)?.label)
-                  ?? confirmedTitle
-                  ?? ""
+                      ? getSelectedOption(options?.teachers, teacher.teacher)
+                          ?.label
+                      : getSelectedOption(options?.audiences, audience.audience)
+                          ?.label) ??
+                  confirmedTitle ??
+                  ""
 
                 setScheduleTitle(newTitle)
                 onConfirm()
@@ -356,7 +364,11 @@ export const SelectScheduleModal = ({
                     view: "day",
                     query,
                   })
-                } else if (!isDefault && defaultSchedule?.id === currentId && defaultSchedule?.type === active) {
+                } else if (
+                  !isDefault &&
+                  defaultSchedule?.id === currentId &&
+                  defaultSchedule?.type === active
+                ) {
                   clearDefault()
                 }
               }}
@@ -388,7 +400,7 @@ export const SelectScheduleModal = ({
             )}
           </div>
         </div>
-    </div>
+      </div>
     </Modal>
   )
 }

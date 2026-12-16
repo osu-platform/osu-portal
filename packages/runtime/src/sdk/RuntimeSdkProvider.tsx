@@ -34,6 +34,7 @@ import { readPlatformIdentity } from "./platformUser"
 export interface RuntimeSdkProviderProps {
   /** Which application is hosting the modules. */
   host?: SdkHostKind
+  scheduleSession?: { token: string; user_id: string }
   children: React.ReactNode
 }
 
@@ -55,6 +56,7 @@ function useSdkStorageImpl(): SdkStorage {
 
 export const RuntimeSdkProvider: React.FC<RuntimeSdkProviderProps> = ({
   host = "portal",
+  scheduleSession,
   children,
 }) => {
   const runtime = useRuntime()
@@ -87,13 +89,21 @@ export const RuntimeSdkProvider: React.FC<RuntimeSdkProviderProps> = ({
   )
 
   const identity = useMemo(
-    () => readPlatformIdentity(runtime.host),
-    [runtime.host]
+    () =>
+      scheduleSession
+        ? {
+            platform: "max" as const,
+            platformUserId: scheduleSession.user_id,
+            firstName: null,
+            lastName: null,
+          }
+        : readPlatformIdentity(runtime.host),
+    [runtime.host, scheduleSession]
   )
 
   const sdkUser = useMemo<SdkUser>(
     () => ({
-      isAuthenticated: authState === "authenticated",
+      isAuthenticated: !!scheduleSession || authState === "authenticated",
       id: user?.id ?? null,
       platformUserId: identity.platformUserId,
       platform: identity.platform,
@@ -128,7 +138,14 @@ export const RuntimeSdkProvider: React.FC<RuntimeSdkProviderProps> = ({
       user: sdkUser,
       api,
       createApiClient: ({ baseUrl, timeout }) =>
-        createApiClient({ baseUrl, timeout }),
+        createApiClient({
+          baseUrl,
+          timeout,
+          headers:
+            scheduleSession && (baseUrl === "/" || baseUrl === "/api/v1/pages")
+              ? { Authorization: "Bearer " + scheduleSession.token }
+              : undefined,
+        }),
       navigation: {
         navigate: (to, options) => navigate(to, { replace: options?.replace }),
         back: () => navigate(-1),
@@ -140,7 +157,13 @@ export const RuntimeSdkProvider: React.FC<RuntimeSdkProviderProps> = ({
       },
       environment,
       storage,
-      config: portalConfig,
+      config: scheduleSession
+        ? {
+            ...portalConfig,
+            scheduleApiUrl: "/",
+            schedulePagesUrl: "/api/v1/pages",
+          }
+        : portalConfig,
       screen: runtime.native.screen,
       qrScanner: runtime.native.qrScanner,
       haptics: {
@@ -153,7 +176,17 @@ export const RuntimeSdkProvider: React.FC<RuntimeSdkProviderProps> = ({
       // WebApp object after the provider first renders.
       unstable_getInitData: () => getInitData(environment.platform),
     }),
-    [sdkUser, api, environment, storage, navigate, location, runtime, backButton]
+    [
+      sdkUser,
+      api,
+      environment,
+      storage,
+      navigate,
+      location,
+      runtime,
+      backButton,
+      scheduleSession,
+    ]
   )
 
   return <ModuleSdkProvider sdk={sdk}>{children}</ModuleSdkProvider>

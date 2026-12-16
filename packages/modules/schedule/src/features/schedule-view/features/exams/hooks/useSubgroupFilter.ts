@@ -1,3 +1,5 @@
+import { getModuleApiClient, getSdk } from "@portal/module-sdk"
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query"
 import { useCallback, useState } from "react"
 import type { LessonEntity } from "../model/schemas"
 
@@ -42,7 +44,13 @@ export function extractSubjectsWithSubgroups(
 
   for (const item of items) {
     const num = item.group.subgroupNum
-    if (!num || num === "0") continue
+    if (
+      !num ||
+      num === "0" ||
+      Number(item.group.subgroupCount) <= 1 ||
+      !item.subject.code
+    )
+      continue
 
     if (!map.has(item.subject.code)) {
       map.set(item.subject.code, { name: item.subject.name, subs: new Map() })
@@ -55,7 +63,6 @@ export function extractSubjectsWithSubgroups(
 
   const result: SubjectWithSubgroups[] = []
   for (const [subjectCode, { name, subs }] of map.entries()) {
-    if (subs.size < 2) continue // показываем только если подгрупп >= 2
     result.push({
       subjectCode,
       subjectName: name,
@@ -69,26 +76,48 @@ export function extractSubjectsWithSubgroups(
 }
 
 export function useSubgroupFilter(groupId: string) {
-  const [hidden, setHidden] = useState<Set<string>>(() => loadHidden(groupId))
-
-  const toggle = useCallback(
-    (subjectCode: string, subgroupNum: string) => {
-      const key = makeFilterKey(subjectCode, subgroupNum)
-      setHidden((prev) => {
-        const next = new Set(prev)
-        if (next.has(key)) next.delete(key)
-        else next.add(key)
-        saveHidden(groupId, next)
-        return next
-      })
-    },
-    [groupId]
+  const remote = import.meta.env.VITE_MAX_SCHEDULE === "1" && Boolean(groupId)
+  const client = useQueryClient()
+  const key = ["schedule-subgroups", groupId]
+  const url = "/api/v1/preferences/subgroups/" + groupId
+  const http = () => getModuleApiClient(getSdk().config.scheduleApiUrl)
+  const [local, setLocal] = useState<Set<string>>(() =>
+    remote ? new Set<string>() : loadHidden(groupId)
   )
+  const query = useQuery({
+    queryKey: key,
+    enabled: remote,
+    staleTime: 30000,
+    queryFn: async () =>
+      new Set<string>(
+        (await http().get<{ hidden: string[] }>(url)).data.hidden
+      ),
+  })
+  const hidden = remote ? (query.data ?? local) : local
+  const save = useMutation({
+    mutationFn: async (next: Set<string>) =>
+      http().put(url, { hidden: [...next] }),
+    onSuccess: (_, next) => client.setQueryData(key, next),
+    onError: () => window.alert("Не удалось сохранить выбор подгрупп."),
+  })
+  const toggle = (subjectCode: string, subgroupNum: string) => {
+    if (remote && (!query.data || save.isPending)) return
+    const id = makeFilterKey(subjectCode, subgroupNum)
+    const next = new Set(hidden)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    if (remote) save.mutate(next)
+    else {
+      setLocal(next)
+      saveHidden(groupId, next)
+    }
+  }
 
   const isVisible = useCallback(
     (item: LessonEntity): boolean => {
       const num = item.group.subgroupNum
-      if (!num || num === "0") return true
+      if (!num || num === "0" || Number(item.group.subgroupCount) <= 1)
+        return true
       return !hidden.has(makeFilterKey(item.subject.code, num))
     },
     [hidden]

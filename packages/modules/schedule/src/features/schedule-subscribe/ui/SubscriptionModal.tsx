@@ -51,10 +51,13 @@ const CloseIcon = () => (
 )
 
 function isValidTime(val: string) {
-  return /^\d{2}:\d{2}$/.test(val) && (() => {
-    const [h, m] = val.split(":").map(Number)
-    return h >= 0 && h <= 23 && m >= 0 && m <= 59
-  })()
+  return (
+    /^\d{2}:\d{2}$/.test(val) &&
+    (() => {
+      const [h, m] = val.split(":").map(Number)
+      return h >= 0 && h <= 23 && m >= 0 && m <= 59
+    })()
+  )
 }
 
 export const SubscriptionModal = ({
@@ -85,9 +88,11 @@ export const SubscriptionModal = ({
   }, [open])
 
   const createSub = async (
-    params: { notification_type: "daily"; daily_time: string } | { notification_type: "before_lesson"; before_minutes: number }
+    params:
+      | { notification_type: "daily"; daily_time: string }
+      | { notification_type: "before_lesson"; before_minutes: number }
   ) => {
-    if (!confirmed) return
+    if (!confirmed || confirmed.type === "audience") return
     try {
       await createMutation.mutateAsync({
         target_type: confirmed.type as "group" | "teacher",
@@ -230,14 +235,20 @@ export const SubscriptionModal = ({
                     value={customTime}
                     onChange={(e) => setCustomTime(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleCustomTime()}
-                    status={customTime && !isValidTime(customTime) ? "error" : undefined}
+                    status={
+                      customTime && !isValidTime(customTime)
+                        ? "error"
+                        : undefined
+                    }
                   />
                 </div>
                 <Button
                   size="m"
                   mode="outline"
                   onClick={handleCustomTime}
-                  disabled={!isValidTime(customTime) || createMutation.isPending}
+                  disabled={
+                    !isValidTime(customTime) || createMutation.isPending
+                  }
                 >
                   Выбрать
                 </Button>
@@ -280,7 +291,9 @@ export const SubscriptionModal = ({
                     min={1}
                     max={1440}
                     onChange={(e) => setCustomMinutes(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleCustomMinutes()}
+                    onKeyDown={(e) =>
+                      e.key === "Enter" && handleCustomMinutes()
+                    }
                     status={
                       customMinutes &&
                       (isNaN(parseInt(customMinutes, 10)) ||

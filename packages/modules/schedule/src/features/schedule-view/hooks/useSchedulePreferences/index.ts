@@ -1,7 +1,10 @@
 import { create } from "zustand"
 import { tryGetSdk } from "@portal/module-sdk"
 import { schedulePreferencesApi } from "../../api/schedulePreferencesApi"
-import type { FavoriteItem, ScheduleOwnerType } from "../../features/day-lessons/types/ui"
+import type {
+  FavoriteItem,
+  ScheduleOwnerType,
+} from "../../features/day-lessons/types/ui"
 
 /**
  * Platform user id, straight from the SDK.
@@ -67,7 +70,10 @@ function readLocalDefaultSchedule(): DefaultSchedule | null {
 function writeLocalDefaultSchedule(schedule: DefaultSchedule | null): void {
   try {
     if (schedule) {
-      localStorage.setItem(DEFAULT_SCHEDULE_STORAGE_KEY, JSON.stringify(schedule))
+      localStorage.setItem(
+        DEFAULT_SCHEDULE_STORAGE_KEY,
+        JSON.stringify(schedule)
+      )
     } else {
       localStorage.removeItem(DEFAULT_SCHEDULE_STORAGE_KEY)
     }
@@ -176,7 +182,9 @@ export const useSchedulePreferences = create<PreferencesState>((set, get) => ({
     const userId = getPlatformUserId()
     if (!userId) {
       set((s) => {
-        const favorites = s.favorites.filter((f) => !(f.id === id && f.type === type))
+        const favorites = s.favorites.filter(
+          (f) => !(f.id === id && f.type === type)
+        )
         writeLocalFavorites(favorites)
         return { favorites }
       })
@@ -203,7 +211,13 @@ export const useSchedulePreferences = create<PreferencesState>((set, get) => ({
 
   setDefault: async ({ type, id, name, view, query }) => {
     const userId = getPlatformUserId()
-    const defaultSchedule: DefaultSchedule = { type, id, name, view, query: query ?? null }
+    const defaultSchedule: DefaultSchedule = {
+      type,
+      id,
+      name,
+      view,
+      query: query ?? null,
+    }
 
     if (!userId) {
       // No platform user — persist locally only, nothing to sync to backend
@@ -217,14 +231,21 @@ export const useSchedulePreferences = create<PreferencesState>((set, get) => ({
         target_type: type,
         external_id: id,
         target_name: name,
-        view,
+        view: "day",
         query,
       })
       set({ defaultSchedule })
+      if (import.meta.env.VITE_MAX_SCHEDULE === "1") return
       // Keep localStorage in sync for immediate redirect on next load
       writeLocalDefaultSchedule(defaultSchedule)
     } catch (e) {
       console.error("Failed to set default schedule", e)
+      if (import.meta.env.VITE_MAX_SCHEDULE === "1") {
+        window.alert(
+          "Не удалось сохранить основное расписание. Попробуйте ещё раз."
+        )
+        return
+      }
       // Fall back to localStorage-only
       writeLocalDefaultSchedule(defaultSchedule)
     }
@@ -243,6 +264,7 @@ export const useSchedulePreferences = create<PreferencesState>((set, get) => ({
       await schedulePreferencesApi.clearDefault(userId)
     } catch (e) {
       console.error("Failed to clear default schedule", e)
+      return
     }
     set({ defaultSchedule: null })
     writeLocalDefaultSchedule(null)

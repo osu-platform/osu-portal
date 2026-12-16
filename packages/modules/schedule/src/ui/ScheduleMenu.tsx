@@ -1,3 +1,4 @@
+import { useSchedulePreferences } from "../features/schedule-view/hooks/useSchedulePreferences"
 import { Badge, ButtonCell, Popper } from "@portal/shared-ui"
 import { useRef, useState } from "react"
 import { useClickOutside } from "@portal/shared-ui/hooks"
@@ -12,7 +13,10 @@ import {
   Ring,
 } from "@portal/shared-assets"
 import { AboutModal } from "./AboutModal"
-import { useOnboardingStep, onboardingHintRef } from "../features/schedule-onboarding/lib"
+import {
+  useOnboardingStep,
+  onboardingHintRef,
+} from "../features/schedule-onboarding/lib"
 import type {
   FavoriteItem,
   ScheduleMode,
@@ -52,6 +56,11 @@ export const ScheduleMenu = ({
   scheduleStatus,
   scheduleTitle,
 }: ScheduleMenuProps) => {
+  const { defaultSchedule, setDefault, clearDefault } = useSchedulePreferences()
+  const pinned =
+    defaultSchedule &&
+    defaultSchedule.type === scheduleStatus?.type &&
+    defaultSchedule.id === scheduleStatus?.id
   const targetRef = menuRef
   const { ref: watchRef, pass: passWatch } = useOnboardingStep("watchSchedule")
   const [openExportModal, setOpenExportModal] = useState<boolean>(false)
@@ -88,38 +97,63 @@ export const ScheduleMenu = ({
           >
             Расписание
           </ButtonCell>
-          <ButtonCell
-            before={<HandWrite />}
-            onClick={() => onModeChange("session")}
-            after={mode === "session" ? <CurrentModeBadge /> : undefined}
-          >
-            Сессия
-          </ButtonCell>
+          {scheduleStatus?.type === "group" && (
+            <ButtonCell
+              before={<HandWrite />}
+              onClick={() => onModeChange("session")}
+              after={mode === "session" ? <CurrentModeBadge /> : undefined}
+            >
+              Сессия
+            </ButtonCell>
+          )}
 
           <div className={styles.divider} />
 
-          <ButtonCell
-            before={<Ring />}
-            ref={watchRef as unknown as React.Ref<HTMLElement>}
-            onClick={() => {
-              void passWatch()
-              onOpenChange(false)
-              setOpenSubscriptionModal(true)
-            }}
-            disabled={!scheduleStatus?.type}
-          >
-            Следить
-          </ButtonCell>
-          <ButtonCell before={<QR />} onClick={onShare} disabled>
-            Поделиться
-          </ButtonCell>
-          <ButtonCell
-            before={<Calendar />}
-            onClick={() => setOpenExportModal(true)}
-            disabled={!scheduleStatus?.type || !scheduleStatus.id}
-          >
-            Добавить в календарь
-          </ButtonCell>
+          {scheduleStatus?.type !== "audience" && (
+            <ButtonCell
+              before={<Ring />}
+              ref={watchRef as unknown as React.Ref<HTMLElement>}
+              onClick={() => {
+                void passWatch()
+                onOpenChange(false)
+                setOpenSubscriptionModal(true)
+              }}
+              disabled={!scheduleStatus?.type}
+            >
+              Подписки
+            </ButtonCell>
+          )}
+          {scheduleStatus && (
+            <ButtonCell
+              before={<Calendar />}
+              onClick={() => {
+                if (pinned) void clearDefault()
+                else
+                  void setDefault({
+                    ...scheduleStatus,
+                    name: scheduleTitle || scheduleStatus.id,
+                    view: "day",
+                    query: null,
+                  })
+              }}
+            >
+              {pinned ? "Убрать из основных" : "Сделать основным"}
+            </ButtonCell>
+          )}
+          {import.meta.env.VITE_MAX_SCHEDULE !== "1" && (
+            <>
+              <ButtonCell before={<QR />} onClick={onShare} disabled>
+                Поделиться
+              </ButtonCell>
+              <ButtonCell
+                before={<Calendar />}
+                onClick={() => setOpenExportModal(true)}
+                disabled={!scheduleStatus?.type || !scheduleStatus.id}
+              >
+                Добавить в календарь
+              </ButtonCell>
+            </>
+          )}
           <ButtonCell
             before={isFavorite ? <HeartFill /> : <Heart />}
             onClick={onToggleFavorite}
@@ -127,18 +161,25 @@ export const ScheduleMenu = ({
           >
             {isFavorite ? "Убрать из избранного" : "Добавить в избранное"}
           </ButtonCell>
-          <ButtonCell before={<Quit />} onClick={onOpenSite}>
-            На сайте ОГУ
-          </ButtonCell>
+          {import.meta.env.VITE_MAX_SCHEDULE !== "1" && (
+            <>
+              <ButtonCell before={<Quit />} onClick={onOpenSite}>
+                На сайте ОГУ
+              </ButtonCell>
 
-          <div className={styles.divider} />
+              <div className={styles.divider} />
 
-          <ButtonCell
-            before={<LightBulb />}
-            onClick={() => { onOpenChange(false); setOpenAboutModal(true) }}
-          >
-            О приложении
-          </ButtonCell>
+              <ButtonCell
+                before={<LightBulb />}
+                onClick={() => {
+                  onOpenChange(false)
+                  setOpenAboutModal(true)
+                }}
+              >
+                О приложении
+              </ButtonCell>
+            </>
+          )}
         </Popper>
       )}
       <AddToCalendarModal

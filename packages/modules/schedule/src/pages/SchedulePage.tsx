@@ -9,9 +9,7 @@ import { ScheduleHeader } from "../ui/ScheduleHeader"
 import { useViewTitle } from "../features/schedule-view"
 import { useViewOnSerchAction } from "../features/schedule-view/hooks/useViewTitle"
 import { useNavigate, useParams } from "react-router-dom"
-import {
-  newScheduleRouteWithoutQueries,
-} from "../features/schedule-view/features/day-lessons/helpers"
+import { newScheduleRouteWithoutQueries } from "../features/schedule-view/features/day-lessons/helpers"
 import { useSchedulePreferences } from "../features/schedule-view/hooks/useSchedulePreferences"
 import { ScheduleOnboardingHint } from "../features/schedule-onboarding/ScheduleOnboardingHint"
 import { useScheduleOnboarding } from "../features/schedule-onboarding/useScheduleOnboarding"
@@ -42,20 +40,33 @@ export const SchedulePage = () => {
   const [mode, setMode] = useState<ScheduleMode>(
     view === "session" ? "session" : "day"
   )
-  const { confirmed } = useScheduleSelectStore()
+
   const navigate = useNavigate()
   const { id, type } = useParams()
+  const confirmed: ScheduleTarget | null =
+    id && (type === "group" || type === "teacher" || type === "audience")
+      ? { id, type }
+      : null
+  useEffect(() => {
+    useScheduleSelectStore.setState({
+      confirmed,
+      active: confirmed?.type ?? "group",
+    })
+  }, [id, type])
 
   const { isFavorite, toggleFavorite, load, loaded } = useSchedulePreferences()
 
-  useScheduleOnboarding(Boolean(confirmed))
+  useScheduleOnboarding(
+    Boolean(confirmed) && import.meta.env.VITE_MAX_SCHEDULE !== "1"
+  )
 
   useEffect(() => {
     if (!loaded) load()
   }, [])
 
-  const currentIsFavorite =
-    confirmed ? isFavorite(confirmed.type, confirmed.id) : false
+  const currentIsFavorite = confirmed
+    ? isFavorite(confirmed.type, confirmed.id)
+    : false
 
   const handleToggleFavorite = () => {
     if (!confirmed) return

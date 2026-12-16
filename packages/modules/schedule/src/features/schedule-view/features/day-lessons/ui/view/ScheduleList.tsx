@@ -27,9 +27,17 @@ const renderMeta = (
   item: LessonEntity,
   type?: "group" | "teacher" | "audience"
 ) => {
+  const subgroup =
+    Number(item.group?.subgroupCount) > 1 ? (
+      <Text>
+        {item.group.subgroupNum} подгр. {item.group.subgroupName}
+      </Text>
+    ) : null
   if (type === "teacher" || type === "audience") {
     return (
       <div className={styles.meta}>
+        {subgroup}
+        {type === "audience" && <Text>{item.teacher?.fioShort}</Text>}
         {item.group?.name && <Text>{item.group.name}</Text>}
         {item.room?.name && <Text>{item.room.name}</Text>}
       </div>
@@ -37,6 +45,7 @@ const renderMeta = (
   }
   return (
     <div className={styles.meta}>
+      {subgroup}
       {item.teacher?.fioShort && <Text>{item.teacher.fioShort}</Text>}
       {item.room?.name && <Text>{item.room.name}</Text>}
     </div>
@@ -101,7 +110,10 @@ export const ScheduleList = ({
             // схлопывание одинаковых пар
             while (
               i + 1 < items.length &&
-              items[i + 1].pairNum === item.pairNum
+              items[i + 1].pairNum === item.pairNum &&
+              items[i + 1].subject.name === item.subject.name &&
+              items[i + 1].type.shortName === item.type.shortName &&
+              items[i + 1].description === item.description
             ) {
               const next = items[i + 1]
 

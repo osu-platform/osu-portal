@@ -1,3 +1,5 @@
+import { useSchedulePreferences } from "../../../hooks/useSchedulePreferences"
+import { useScheduleView } from "../../../model/useScheduleView"
 // import { useQueryState } from "nuqs"
 import { useEffect, useState } from "react"
 import {
@@ -36,7 +38,7 @@ export const useGetTitle = (
 
   useFacultiesQuery()
   useBuildingsQuery()
-  useFloorsQuery(faculty)
+  useFloorsQuery(building)
   useDepartmentsQuery(faculty)
   useFlowsQuery(faculty)
 
@@ -94,5 +96,20 @@ export const useGetTitle = (
     audiencesData,
   ])
 
-  return title
+  const { defaultSchedule, favorites } = useSchedulePreferences()
+  const { data } = useScheduleView()
+  const first = data[0]
+  return (
+    title ||
+    (defaultSchedule?.type === type && defaultSchedule.id === id
+      ? defaultSchedule.name
+      : "") ||
+    favorites.find((item) => item.type === type && item.id === id)?.title ||
+    (type === "group"
+      ? first?.group.name
+      : type === "teacher"
+        ? first?.teacher.fioShort
+        : first?.room.name) ||
+    id
+  )
 }

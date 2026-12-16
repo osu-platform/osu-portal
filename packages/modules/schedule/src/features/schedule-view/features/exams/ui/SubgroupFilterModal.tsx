@@ -30,15 +30,18 @@ export const SubgroupFilterModal = ({
             {subject.subgroups.map((sg) => (
               <Cell
                 key={sg.num}
-                onClick={() => onToggle(subject.subjectCode, sg.num)}
                 after={
                   <Switch
-                    checked={!hidden.has(makeFilterKey(subject.subjectCode, sg.num))}
+                    checked={
+                      !hidden.has(makeFilterKey(subject.subjectCode, sg.num))
+                    }
                     onChange={() => onToggle(subject.subjectCode, sg.num)}
                   />
                 }
               >
-                {sg.abbr}
+                {sg.abbr.startsWith("Подгр.")
+                  ? sg.abbr
+                  : sg.num + " · " + sg.abbr}
               </Cell>
             ))}
           </Section>
