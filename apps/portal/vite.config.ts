@@ -85,6 +85,7 @@ export default defineConfig(({ command, mode }) => {
       tsconfigPaths({ root: repoRoot }),
     ],
     define: {
+      __MAX_ONLY__: JSON.stringify(process.env.VITE_MAX_ONLY === "1"),
       __GIT_HASH__: JSON.stringify(getGitHash()),
       __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
     },

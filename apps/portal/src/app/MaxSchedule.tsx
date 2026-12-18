@@ -17,7 +17,7 @@ import { setWasmUrl } from "@lottiefiles/dotlottie-react"
 type Session = { token: string; user_id: string; expires_in: number }
 async function launch(): Promise<Session> {
   const params = new URLSearchParams(location.hash.slice(1))
-  const telegram = params.get("tgWebAppData") || (window as any).Telegram?.WebApp?.initData
+  const telegram = import.meta.env.VITE_MAX_ONLY === "1" ? undefined : params.get("tgWebAppData") || (window as any).Telegram?.WebApp?.initData
   const platform = telegram ? "telegram" : "max"
   const app = (window as any).WebApp
   const init =
@@ -78,7 +78,7 @@ export async function start(root: Root) {
       >
         <h1 style={{ fontSize: 24 }}>Расписание ОГУ</h1>
         <p style={{ lineHeight: 1.55 }}>
-          Откройте расписание из бота в MAX или Telegram. Если приложение уже открыто,
+          Откройте расписание из бота в MAX{import.meta.env.VITE_MAX_ONLY === "1" ? "" : " или Telegram"}. Если приложение уже открыто,
           закройте его и запустите снова.
         </p>
       </main>

@@ -15,6 +15,9 @@ import {
   probeMaxBridge,
 } from "./adapters"
 
+declare const __MAX_ONLY__: boolean
+const maxOnly = typeof __MAX_ONLY__ !== "undefined" && __MAX_ONLY__
+
 let runtimeAdapter: RuntimeAdapter | null = null
 let runtimeInfo: RuntimeInfo | null = null
 let scriptsLoaded: Record<string, boolean> = {}
@@ -50,6 +53,8 @@ export const detectEnvironment = (): {
   if (typeof window === "undefined") {
     return { host: "unknown", runtime: "web" }
   }
+
+  if (maxOnly) return { host: "max", runtime: "webview" }
 
   // Проверка Telegram через TelegramWebviewProxy
   // Это самый надежный способ определить Telegram webview
@@ -144,7 +149,7 @@ export const initRuntime = async (): Promise<RuntimeAdapter> => {
   // ВАЖНО: Загружаем скрипты ДО создания адаптера!
   // window.Telegram.WebApp и window.WebApp должны быть доступны
   // ДО того как адаптер попытается обратиться к этим объектам
-  if (info.host === "telegram") {
+  if (!maxOnly && info.host === "telegram") {
     try {
       await loadScript("https://telegram.org/js/telegram-web-app.js?59")
     } catch (error) {
@@ -165,7 +170,7 @@ export const initRuntime = async (): Promise<RuntimeAdapter> => {
   // Теперь создаем адаптер (скрипты уже загружены)
   switch (info.host) {
     case "telegram":
-      runtimeAdapter = await createTelegramAdapter()
+      runtimeAdapter = maxOnly ? await createMaxAdapter() : await createTelegramAdapter()
       break
     case "max":
       runtimeAdapter = await createMaxAdapter()
